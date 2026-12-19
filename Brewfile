@@ -1,45 +1,17 @@
-# Taps
-tap "homebrew/cask"
-tap "homebrew/core"
+# Both Macs. Each group's extras are in Brewfile.access
+# (the Mac you sit at) and Brewfile.headless (the always-on dev box). Apps already installed
+# by hand are taken over by Homebrew (adopted), not reinstalled.
 
-# Packages
-brew "wget"
-brew "nvm"
-brew "git"
-brew "zsh" 
-brew "ffmpeg"
+brew "composer"
 brew "gh"
-brew "graphicsmagick"
-brew "imagemagick"
-brew "jpeg-xl"
-brew "yt-dlp"
-brew "mas"
-brew "webp"
-brew "qrencode"
+brew "gitleaks"
+brew "macmon"
+brew "smartmontools"
 
-# Casks (Essentials)
-cask "raycast"
-cask "google-chrome"
-cask "readdle-spark"
-cask "slack"
-cask "discord"
 cask "1password"
-cask "notion"
-cask "spotify"
-cask "zoom"
-cask "hiddenbar"
-cask "moom"
+cask "claude"
+cask "google-chrome"
+cask "grok-build-app"
 cask "logi-options+"
-cask "elgato-stream-deck"
-
-
-# Casks (Development)
-cask "iterm2"
-cask "visual-studio-code"
-cask "docker"
-cask "postman"
-cask "transmit"
-
-# Casks (Design)
-cask "adobe-creative-cloud"
-cask "figma"
+cask "orbstack"
+cask "tailscale-app"

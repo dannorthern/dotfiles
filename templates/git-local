@@ -1,0 +1,7 @@
+# Written by setup.yaml (dotfiles). Name, email and signing key are asked once and kept in
+# ~/.config/dotfiles/private.yaml on the Mac you run setup from, never in git.
+[user]
+	name = {{ answers.git_name }}
+	email = {{ answers.git_email }}
+	signingkey = {{ answers.git_signingkey }}
+{{ git_local_extra | default('') }}

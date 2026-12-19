@@ -1,0 +1,20 @@
+# Same on every Mac. Name, email and signing key (and anything for one Mac only) are in
+# ~/.config/git/local, written by setup.yaml and never in git. It's included last, so it wins.
+[core]
+	editor = nano
+[init]
+	defaultBranch = main
+[commit]
+	gpgsign = true
+[gpg]
+	format = ssh
+[gpg "ssh"]
+	allowedSignersFile = ~/.ssh/allowed_signers
+[credential "https://github.com"]
+	helper =
+	helper = !/opt/homebrew/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper =
+	helper = !/opt/homebrew/bin/gh auth git-credential
+[include]
+	path = ~/.config/git/local

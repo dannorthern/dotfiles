@@ -1,0 +1,45 @@
+# The access Mac: the one you sit at.
+
+tap "derailed/k9s", trusted: true
+tap "fluxcd/tap", trusted: true
+tap "siderolabs/tap", trusted: true
+
+brew "act"
+brew "age"
+brew "gnupg"
+brew "ansible"
+brew "cookcli"
+brew "derailed/k9s/k9s"
+brew "fluxcd/tap/flux"
+brew "helm"
+brew "mas"
+brew "python@3.13"
+brew "siderolabs/tap/talosctl"
+brew "sops"
+brew "wget"
+
+cask "1password-cli"
+cask "adobe-creative-cloud"
+cask "discord"
+cask "elgato-stream-deck"
+cask "etcher"
+cask "figma"
+cask "firefox"
+cask "hiddenbar"
+cask "iterm2"
+cask "mullvad-vpn"
+cask "notion"
+cask "obs"
+cask "paper-design"
+cask "postman"
+cask "raspberry-pi-imager"
+cask "raycast"
+cask "slack"
+cask "spotify"
+cask "transmit"
+cask "zoom"
+
+# Only in the App Store (everything that has a Homebrew version comes from Homebrew).
+# Needs the App Store app signed in.
+mas "Amphetamine", id: 937984704
+mas "Bonsai Time Tracker", id: 1432799040

@@ -1,0 +1,256 @@
+# Sets up a Mac: the files in home/, Oh My Zsh, ai-config, camp, then apps from the Brewfiles.
+# Run from this folder. Dry run first (only saves your git answers, if it asks for them):
+#   ansible-playbook setup.yaml --check
+# Then without --check. One Mac only: add --limit access (or headless).
+# It asks for the Mac's admin password: some apps' installers need it. Macs with different
+# passwords: run them one at a time with --limit.
+
+- name: Every Mac
+  hosts: macs
+  vars_prompt:
+    - name: admin_password
+      prompt: "Admin password of the Mac (only used if an app's installer needs it)"
+      # Taken as typed: without this, a password containing {{ would be read as a template.
+      unsafe: true
+  vars:
+    answers_file: "{{ lookup('env', 'HOME') }}/.config/dotfiles/private.yaml"
+    answers: "{{ lookup('ansible.builtin.file', answers_file) | from_yaml }}"
+    home: "{{ ansible_facts.user_dir }}"
+    brewfile: "{{ lookup('ansible.builtin.file', 'Brewfile') }}\n{{ lookup('ansible.builtin.file', 'Brewfile.' ~ mac_role, errors='ignore') | default('', true) }}"
+  environment:
+    PATH: /opt/homebrew/bin:/opt/homebrew/sbin:/usr/bin:/bin:/usr/sbin:/sbin
+    # Installs exactly the versions scripts/verify-downloads.sh checked.
+    HOMEBREW_NO_AUTO_UPDATE: "1"
+  tasks:
+    # Asked once, on the Mac you run setup from, and kept there only.
+    - name: Git name, email and signing key
+      run_once: true
+      delegate_to: localhost
+      block:
+        - name: Are they saved already
+          ansible.builtin.stat:
+            path: "{{ answers_file }}"
+          register: answers_saved
+
+        - name: Ask for them
+          when: not answers_saved.stat.exists
+          block:
+            - name: Git name
+              ansible.builtin.pause:
+                prompt: "Git name (shown on your commits)"
+              register: git_name
+
+            - name: Git email
+              ansible.builtin.pause:
+                prompt: "Git email"
+              register: git_email
+
+            - name: Signing key
+              ansible.builtin.pause:
+                prompt: "SSH signing key (the public key line, ssh-ed25519 ...)"
+              register: git_signingkey
+
+            - name: Folder for them
+              ansible.builtin.file:
+                path: "{{ answers_file | dirname }}"
+                state: directory
+                mode: "0700"
+              check_mode: false
+
+            # Saved even in a dry run: it's only what you just typed, and the dry run needs it.
+            - name: Save them
+              ansible.builtin.copy:
+                dest: "{{ answers_file }}"
+                mode: "0600"
+                content: "{{ {'git_name': git_name.user_input, 'git_email': git_email.user_input, 'git_signingkey': git_signingkey.user_input} | to_nice_yaml }}"
+              check_mode: false
+              diff: false
+
+    # Without your git settings, so it's a plain HTTPS download on every Mac.
+    - name: Oh My Zsh
+      ansible.builtin.git:
+        repo: https://github.com/ohmyzsh/ohmyzsh.git
+        dest: "{{ home }}/.oh-my-zsh"
+        depth: 1
+        update: false
+      environment:
+        GIT_CONFIG_GLOBAL: /dev/null
+
+    # Copies, not links: change them here and run setup again. A file that's replaced is kept
+    # next to it with a date in its name. No diff: the old files may hold private lines.
+    - name: Shell and git settings
+      ansible.builtin.copy:
+        src: "home/{{ item }}"
+        dest: "{{ home }}/{{ item }}"
+        mode: "0644"
+        backup: true
+      loop: [.zprofile, .zshenv, .zshrc, .gitconfig]
+      diff: false
+
+    - name: Folder for git's own settings
+      ansible.builtin.file:
+        path: "{{ home }}/.config/git"
+        state: directory
+        mode: "0755"
+
+    - name: Git settings for this Mac (name, email, signing key)
+      ansible.builtin.template:
+        src: git-local
+        dest: "{{ home }}/.config/git/local"
+        mode: "0644"
+      diff: false
+
+    - name: SSH folder
+      ansible.builtin.file:
+        path: "{{ home }}/.ssh"
+        state: directory
+        mode: "0700"
+
+    # Only when there's none yet: a filled-in one is never replaced.
+    - name: Starter SSH settings
+      ansible.builtin.copy:
+        src: home/.ssh/config
+        dest: "{{ home }}/.ssh/config"
+        mode: "0600"
+        force: false
+
+    - name: ai-config
+      ansible.builtin.git:
+        repo: https://github.com/builtnorth/ai-config.git
+        dest: "{{ home }}/Developer/ai-config"
+        update: false
+      # In a dry run on a new Mac, git can't log in to this private repo yet.
+      ignore_errors: "{{ ansible_check_mode }}"
+
+    - name: Is ai-config linked into this Mac yet
+      ansible.builtin.stat:
+        path: "{{ home }}/.claude/CLAUDE.md"
+      register: ai_config_linked
+
+    - name: Is node there (ai-config's installer needs npx)
+      ansible.builtin.command: /bin/zsh -lc 'command -v npx'
+      register: npx_found
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when: not ai_config_linked.stat.islnk | default(false)
+
+    - name: Link ai-config into this Mac
+      ansible.builtin.command: /bin/zsh -lc './install.sh global'
+      args:
+        chdir: "{{ home }}/Developer/ai-config"
+      when:
+        - not ai_config_linked.stat.islnk | default(false)
+        - npx_found.rc | default(1) == 0
+      changed_when: true
+
+    - name: Say so if ai-config couldn't be linked yet
+      ansible.builtin.debug:
+        msg: "ai-config isn't linked: install node, then run ./install.sh global in ~/Developer/ai-config."
+      when:
+        - not ai_config_linked.stat.islnk | default(false)
+        - npx_found.rc | default(1) != 0
+
+    - name: Is the AI secrets file there
+      ansible.builtin.stat:
+        path: "{{ home }}/.config/ai-secrets.env"
+      register: ai_secrets
+
+    - name: Say so if the AI secrets file is missing (make it by hand, see ai-config's README)
+      ansible.builtin.debug:
+        msg: "No ~/.config/ai-secrets.env here. Copy ai-config's secrets.env.tpl to it (chmod 600) and fill it in."
+      when: not ai_secrets.stat.exists
+
+    - name: camp
+      ansible.builtin.git:
+        repo: https://github.com/builtnorth/camp.git
+        dest: "{{ home }}/Developer/camp"
+        update: false
+
+    - name: Folder for home-folder tools
+      ansible.builtin.file:
+        path: "{{ home }}/.local/bin"
+        state: directory
+        mode: "0755"
+
+    - name: The camp command
+      ansible.builtin.file:
+        src: "{{ home }}/Developer/camp/bin/camp"
+        dest: "{{ home }}/.local/bin/camp"
+        state: link
+      # In a dry run on a new Mac, camp isn't really cloned yet.
+      ignore_errors: "{{ ansible_check_mode }}"
+
+    # Apps last, so a failed app never stops the settings above. The shared Brewfile plus
+    # this Mac's group's (Brewfile.access or Brewfile.headless). --no-upgrade: updates are brew upgrade's job.
+    - name: Is everything in the Brewfiles installed
+      ansible.builtin.command: brew bundle check --no-upgrade --file=-
+      args:
+        stdin: "{{ brewfile }}"
+      register: bundle_check
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    # A run that was interrupted (Ctrl-C, a dropped connection, a crash) can leave the password
+    # file behind, so every run deletes it first, dry runs too.
+    - name: Delete a password file left by an interrupted run
+      ansible.builtin.file:
+        path: "{{ home }}/.config/dotfiles/admin-password"
+        state: absent
+      check_mode: false
+
+    # Homebrew passes only SUDO_ASKPASS on to sudo, so the helper reads the password from a
+    # file only you can read. The install's own shell deletes it when it exits (even on
+    # Ctrl-C), and the always step below deletes it again.
+    - name: Install what's missing (apps installed by hand are taken over where possible)
+      when: bundle_check.rc != 0 and not ansible_check_mode
+      block:
+        - name: Folder for setup's own files
+          ansible.builtin.file:
+            path: "{{ home }}/.config/dotfiles"
+            state: directory
+            mode: "0700"
+
+        - name: Password helper for app installers
+          ansible.builtin.copy:
+            src: askpass
+            dest: "{{ home }}/.config/dotfiles/askpass"
+            mode: "0700"
+
+        - name: The admin password, for the install only
+          ansible.builtin.copy:
+            content: "{{ admin_password }}\n"
+            dest: "{{ home }}/.config/dotfiles/admin-password"
+            mode: "0600"
+          no_log: true
+          diff: false
+
+        - name: Install
+          ansible.builtin.command:
+            argv:
+              - /bin/sh
+              - -c
+              - trap 'rm -f "$HOME/.config/dotfiles/admin-password"' EXIT; trap 'exit 130' HUP INT TERM; brew bundle install --no-upgrade --file=-
+          args:
+            stdin: "{{ brewfile }}"
+          environment:
+            SUDO_ASKPASS: "{{ home }}/.config/dotfiles/askpass"
+          register: bundle_install
+          changed_when: true
+          failed_when: false
+      always:
+        - name: Delete the password file
+          ansible.builtin.file:
+            path: "{{ home }}/.config/dotfiles/admin-password"
+            state: absent
+
+    - name: What the install did
+      ansible.builtin.debug:
+        msg: "{{ (bundle_install.stdout_lines + bundle_install.stderr_lines) | select | list }}"
+      when: bundle_install is defined and bundle_install is not skipped
+
+    - name: Stop with an error if any app didn't install (everything else is done)
+      ansible.builtin.fail:
+        msg: "Some apps didn't install. See 'What the install did' above."
+      when: bundle_install is defined and bundle_install is not skipped and bundle_install.rc != 0

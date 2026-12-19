@@ -1,0 +1,4 @@
+#!/bin/sh
+# Gives sudo the admin password setup.yaml asked for. setup writes it to a file only you can
+# read just before installing apps, and deletes it right after.
+cat "$HOME/.config/dotfiles/admin-password"

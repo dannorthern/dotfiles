@@ -1,0 +1,27 @@
+# The Macs setup.yaml sets up, in two groups by job: access (the Mac you sit at) and
+# headless (the always-on dev box). Each group gets Brewfile.<group> and its own git
+# settings. The Mac you run it from uses a local connection; the others are reached over
+# SSH (their names from ~/.ssh/config).
+# git_local_extra: git settings for that group, added to ~/.config/git/local.
+macs:
+  children:
+    access:
+      vars:
+        mac_role: access
+        git_local_extra: |
+          [gpg "ssh"]
+          	program = /Applications/1Password.app/Contents/MacOS/op-ssh-sign
+      hosts:
+        access:
+          ansible_connection: local
+          ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    headless:
+      vars:
+        mac_role: headless
+        git_local_extra: |
+          [credential "https://github.com"]
+          	useHttpPath = true
+          [url "git@github.com:"]
+          	insteadOf = https://github.com/
+      hosts:
+        headless:
