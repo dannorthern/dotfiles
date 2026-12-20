@@ -4,14 +4,16 @@
 
 brew "composer"
 brew "gh"
+brew "git"
 brew "gitleaks"
 brew "macmon"
+brew "ripgrep"
 brew "smartmontools"
+brew "wget"
 
 cask "1password"
 cask "claude"
 cask "google-chrome"
 cask "grok-build-app"
-cask "logi-options+"
 cask "orbstack"
 cask "tailscale-app"

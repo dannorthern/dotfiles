@@ -1,9 +1,7 @@
 # The headless Mac: the always-on dev box, only what development needs.
 
-brew "git"
 brew "go"
 brew "node"
 brew "pnpm"
-brew "ripgrep"
 
 cask "ollama-app"
