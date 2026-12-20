@@ -41,6 +41,18 @@ Anything for one Mac only, or private, goes in `~/.zshrc.local`. It's never in g
 
 ## Run it
 
+Before you start, on a Mac that already has apps installed by hand:
+
+- Turn on System Settings → Privacy & Security → App Management for the terminal app you run
+  this from, then reopen it. Without it, macOS blocks Homebrew from taking over those apps
+  ("Operation not permitted"), even with the admin password. Turn it back off afterwards.
+- The headless Mac is set up over SSH, which can't get that permission. On it, delete any app
+  from the Brewfiles that was installed by hand (Finder, in Screen Sharing) so Homebrew installs
+  it fresh. The apps' settings and data stay.
+- Homebrew can't take over App Store apps either: delete an App Store copy (Tailscale, say) first.
+- Quit the apps it takes over. Homebrew closes 1Password while replacing it, so SSH needs
+  1Password opened and unlocked again afterwards.
+
 1. On each Mac, check the security apps' downloads (it also updates Homebrew):
    `scripts/verify-downloads.sh` here, and
    `ssh headless sh -s 1password tailscale-app < scripts/verify-downloads.sh` for the headless Mac
