@@ -129,8 +129,10 @@
         dest: "{{ home }}/Library/Application Support/iTerm2/DynamicProfiles/Default.json"
         mode: "0644"
 
-    # Settings outside the profile: the default profile (the Guid in iterm/Default.json),
-    # theme (4: automatic), tab bar and scroll bar.
+    # Settings outside the profile, as on the access Mac: the default profile (the Guid in
+    # iterm/Default.json), theme (4: automatic), tab bar, scroll bar, panes, quitting and
+    # full screen. A Mac where iTerm's settings were never opened has none of these saved,
+    # so each one is listed, not only those changed from iTerm's defaults.
     - name: iTerm settings
       community.general.osx_defaults:
         domain: com.googlecode.iterm2
@@ -149,6 +151,34 @@
         - {key: ShowNewOutputIndicator, type: bool, value: false}
         - {key: HideScrollbar, type: bool, value: true}
         - {key: UseBorder, type: bool, value: false}
+        - {key: DimInactiveSplitPanes, type: bool, value: true}
+        - {key: DisableFullscreenTransparency, type: bool, value: false}
+        - {key: EnableDivisionView, type: bool, value: true}
+        - {key: EnableProxyIcon, type: bool, value: true}
+        - {key: HTMLTabTitles, type: bool, value: false}
+        - {key: HapticFeedbackForEsc, type: bool, value: false}
+        - {key: HideMenuBarInFullscreen, type: bool, value: false}
+        - {key: HideTab, type: bool, value: false}
+        - {key: LeftTabBarWidth, type: float, value: 162.0}
+        - {key: PerPaneBackgroundImage, type: bool, value: true}
+        - {key: PlaceTabsInTitlebarAccessoryInFullScreen, type: bool, value: true}
+        - {key: PreventEscapeSequenceFromClearingHistory, type: bool, value: true}
+        - {key: PromptOnQuit, type: bool, value: false}
+        - {key: PromptOnQuitEvenIfThereAreNoWindows, type: bool, value: false}
+        - {key: ScrollableSideTabBar, type: bool, value: true}
+        - {key: SeparateStatusBarsPerPane, type: bool, value: true}
+        - {key: SeparateWindowTitlePerTab, type: bool, value: true}
+        - {key: ShowFullScreenTabBar, type: bool, value: true}
+        - {key: ShowMenuBarItem, type: bool, value: false}
+        - {key: ShowPaneTitles, type: bool, value: true}
+        - {key: ShowTabSwitcherWhenCyclingTabs, type: bool, value: false}
+        - {key: SoundForEsc, type: bool, value: false}
+        - {key: SplitPaneDimmingAmount, type: float, value: 0.31}
+        - {key: StatusBarPosition, type: int, value: 0}
+        - {key: StretchTabsToFillBar, type: bool, value: false}
+        - {key: VisualIndicatorForEsc, type: bool, value: false}
+        - {key: WindowNumber, type: bool, value: true}
+        - {key: WindowPlacement, type: int, value: 2}
       loop_control:
         label: "{{ item.key }}"
 
