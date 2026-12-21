@@ -6,8 +6,8 @@ export ZSH="$HOME/.oh-my-zsh"
 ZSH_THEME="robbyrussell"
 plugins=(git)
 source "$ZSH/oh-my-zsh.sh"
-# Full path and user@host, so you can tell which Mac a terminal is on (replaces the theme's prompt).
-PROMPT='%~ %n@%m:%# '
+# Full path and the Mac's name, so you can tell which Mac a terminal is on (replaces the theme's prompt).
+PROMPT='%~ %m:%# '
 
 export EDITOR=nano
 export VISUAL="$EDITOR"
