@@ -8,6 +8,8 @@ plugins=(git)
 source "$ZSH/oh-my-zsh.sh"
 # Full path and the Mac's name, so you can tell which Mac a terminal is on (replaces the theme's prompt).
 PROMPT='%~ %m:%# '
+# The same in the terminal's tab title, so it changes when you SSH into the other Mac.
+ZSH_THEME_TERM_TAB_TITLE_IDLE='%m: %~'
 
 export EDITOR=nano
 export VISUAL="$EDITOR"
