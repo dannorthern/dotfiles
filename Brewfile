@@ -7,6 +7,8 @@ brew "gh"
 brew "git"
 brew "gitleaks"
 brew "macmon"
+brew "node"  # ai-config's installer needs npx
+brew "pnpm"
 brew "ripgrep"
 brew "smartmontools"
 brew "wget"
