@@ -1,4 +1,4 @@
-# Sets up a Mac: the files in home/, Oh My Zsh, ai-config, camp, then apps from the Brewfiles.
+# Sets up a Mac: the files in home/, Oh My Zsh, iTerm's settings, ai-config, camp, then apps from the Brewfiles.
 # Run from this folder. Dry run first (only saves your git answers, if it asks for them):
 #   ansible-playbook setup.yaml --check
 # Then without --check. One Mac only: add --limit access (or headless).
@@ -113,6 +113,44 @@
         dest: "{{ home }}/.ssh/config"
         mode: "0600"
         force: false
+
+    # iTerm: the profile is a dynamic profile (iTerm reads it from this folder and reloads it
+    # when it changes), made the default below. Edits made in iTerm's settings to it aren't
+    # saved back: change iterm/Default.json here and run setup again.
+    - name: Folder for iTerm's dynamic profiles
+      ansible.builtin.file:
+        path: "{{ home }}/Library/Application Support/iTerm2/DynamicProfiles"
+        state: directory
+        mode: "0755"
+
+    - name: iTerm profile
+      ansible.builtin.copy:
+        src: iterm/Default.json
+        dest: "{{ home }}/Library/Application Support/iTerm2/DynamicProfiles/Default.json"
+        mode: "0644"
+
+    # Settings outside the profile: the default profile (the Guid in iterm/Default.json),
+    # theme (4: automatic), tab bar and scroll bar.
+    - name: iTerm settings
+      community.general.osx_defaults:
+        domain: com.googlecode.iterm2
+        key: "{{ item.key }}"
+        type: "{{ item.type }}"
+        value: "{{ item.value }}"
+      loop:
+        - {key: Default Bookmark Guid, type: string, value: 5E7C2B4A-8F1D-4C6E-9A3B-D07F0E1A2C55}
+        - {key: TabStyleWithAutomaticOption, type: int, value: 4}
+        - {key: TabViewType, type: int, value: 0}
+        - {key: DefaultTabBarHeight, type: float, value: 10}
+        - {key: CompactMinimalTabBarHeight, type: float, value: 10}
+        - {key: HideTabNumber, type: bool, value: false}
+        - {key: TabsHaveCloseButton, type: bool, value: true}
+        - {key: HideActivityIndicator, type: bool, value: true}
+        - {key: ShowNewOutputIndicator, type: bool, value: false}
+        - {key: HideScrollbar, type: bool, value: true}
+        - {key: UseBorder, type: bool, value: false}
+      loop_control:
+        label: "{{ item.key }}"
 
     - name: ai-config
       ansible.builtin.git:

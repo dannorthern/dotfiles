@@ -10,6 +10,7 @@ playbook (`setup.yaml`) does it, for every Mac in `inventory.yaml`.
 | `Brewfile.headless` | Extras for the always-on dev box |
 | `inventory.yaml` | The Macs, in the groups `access` and `headless`, with each group's git settings |
 | `home/` | `.zshrc`, `.zprofile`, `.zshenv`, `.gitconfig`, and a starter `.ssh/config` |
+| `iterm/Default.json` | iTerm's profile ("Dotfiles", the default); its tab bar settings are in `setup.yaml` |
 | `templates/git-local` | Git name, email and signing key, filled in per Mac |
 | `setup.yaml` | The playbook |
 | `inventory.yaml` | The Macs |
@@ -26,6 +27,9 @@ In this order, so a failed app never stops the settings:
   from `inventory.yaml`). The first run asks for name, email and key and saves them in
   `~/.config/dotfiles/private.yaml` on the Mac you run it from.
 - Places `~/.ssh/config` only if there's none yet, so a filled-in one is never replaced.
+- Puts iTerm's profile in place as a dynamic profile, makes it the default, and sets the tab
+  bar. Change the profile in `iterm/Default.json`, not in iTerm: iTerm doesn't save edits to
+  it back to the file.
 - Installs Oh My Zsh, clones ai-config and camp into `~/Developer`, links ai-config into the
   Mac if it isn't yet (needs node), and links the `camp` command.
 - Says so if `~/.config/ai-secrets.env` is missing. Make it by hand from ai-config's
