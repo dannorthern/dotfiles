@@ -1,0 +1,44 @@
+# General
+- {domain: NSGlobalDomain, key: AppleInterfaceStyle, type: string, value: Dark}
+- {domain: NSGlobalDomain, key: AppleShowAllExtensions, type: bool, value: true}
+
+# Keyboard
+- {domain: NSGlobalDomain, key: KeyRepeat, type: int, value: 2}
+- {domain: NSGlobalDomain, key: InitialKeyRepeat, type: int, value: 15}
+- {domain: NSGlobalDomain, key: NSAutomaticQuoteSubstitutionEnabled, type: bool, value: false}
+- {domain: NSGlobalDomain, key: NSAutomaticDashSubstitutionEnabled, type: bool, value: false}
+
+# Dock
+- {domain: com.apple.dock, key: tilesize, type: float, value: 40.0}
+- {domain: com.apple.dock, key: mineffect, type: string, value: scale}
+- {domain: com.apple.dock, key: minimize-to-application, type: bool, value: true}
+- {domain: com.apple.dock, key: launchanim, type: bool, value: false}
+- {domain: com.apple.dock, key: show-recents, type: bool, value: false}
+- {domain: com.apple.dock, key: mru-spaces, type: bool, value: false}
+
+# Hot corners
+- {domain: com.apple.dock, key: wvous-br-corner, type: int, value: 1}
+
+# Finder
+- {domain: com.apple.finder, key: FXPreferredViewStyle, type: string, value: Nlsv}
+- {domain: com.apple.finder, key: FXDefaultSearchScope, type: string, value: SCcf}
+- {domain: com.apple.finder, key: NewWindowTarget, type: string, value: PfHm}
+- {domain: com.apple.finder, key: ShowPathbar, type: bool, value: true}
+- {domain: com.apple.finder, key: ShowStatusBar, type: bool, value: true}
+- {domain: com.apple.finder, key: _FXSortFoldersFirst, type: bool, value: true}
+- {domain: com.apple.finder, key: ShowHardDrivesOnDesktop, type: bool, value: false}
+- {domain: com.apple.finder, key: ShowExternalHardDrivesOnDesktop, type: bool, value: false}
+- {domain: com.apple.finder, key: ShowRemovableMediaOnDesktop, type: bool, value: false}
+- {domain: com.apple.finder, key: ShowMountedServersOnDesktop, type: bool, value: false}
+- {domain: com.apple.desktopservices, key: DSDontWriteNetworkStores, type: bool, value: true}
+
+# Windows
+- {domain: com.apple.WindowManager, key: EnableStandardClickToShowDesktop, type: bool, value: false}
+- {domain: com.apple.WindowManager, key: EnableTilingByEdgeDrag, type: bool, value: false}
+- {domain: com.apple.WindowManager, key: EnableTopTilingByEdgeDrag, type: bool, value: false}
+
+# Screenshots
+- {domain: com.apple.screencapture, key: show-thumbnail, type: bool, value: false}
+
+# Clock
+- {domain: com.apple.menuextra.clock, key: ShowSeconds, type: bool, value: true}

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Gives sudo the admin password during app installs
+cat "$HOME/.config/dotfiles/admin-password"

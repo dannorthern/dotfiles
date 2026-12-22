@@ -1,0 +1,355 @@
+# Sets up a Mac: apps, shell, git, iTerm and macOS settings.
+#   ansible-playbook mac-setup.yaml                          access Mac
+#   ansible-playbook mac-setup.yaml -e mac_role=headless     headless Mac
+# Add --check for a dry run.
+
+- name: Mac setup
+  hosts: macs
+  vars_prompt:
+    - name: admin_password
+      prompt: "Admin password of the Mac (only used if an app's installer needs it)"
+      unsafe: true
+  vars:
+    dotfiles: "{{ lookup('env', 'HOME') }}/Developer/dotfiles"
+    git_local_extra: "{{ lookup('ansible.builtin.file', dotfiles ~ '/templates/git-local.' ~ mac_role) }}"
+    answers_file: "{{ lookup('env', 'HOME') }}/.config/dotfiles/private.yaml"
+    answers: "{{ lookup('ansible.builtin.file', answers_file) | from_yaml }}"
+    home: "{{ ansible_facts.user_dir }}"
+    brewfile: "{{ lookup('ansible.builtin.file', dotfiles ~ '/Brewfile') }}\n{{ lookup('ansible.builtin.file', dotfiles ~ '/Brewfile.' ~ mac_role) }}"
+  environment:
+    PATH: /opt/homebrew/bin:/opt/homebrew/sbin:/usr/bin:/bin:/usr/sbin:/sbin
+    HOMEBREW_NO_AUTO_UPDATE: "1"
+  tasks:
+    # Asked once, saved in ~/.config/dotfiles/private.yaml
+    - name: Git name, email and signing key
+      run_once: true
+      delegate_to: localhost
+      block:
+        - name: Are they saved already
+          ansible.builtin.stat:
+            path: "{{ answers_file }}"
+          register: answers_saved
+
+        - name: Ask for them
+          when: not answers_saved.stat.exists
+          block:
+            - name: Git name
+              ansible.builtin.pause:
+                prompt: "Git name (shown on your commits)"
+              register: git_name
+
+            - name: Git email
+              ansible.builtin.pause:
+                prompt: "Git email"
+              register: git_email
+
+            - name: Signing key
+              ansible.builtin.pause:
+                prompt: "SSH signing key (the public key line, ssh-ed25519 ...)"
+              register: git_signingkey
+
+            - name: Folder for them
+              ansible.builtin.file:
+                path: "{{ answers_file | dirname }}"
+                state: directory
+                mode: "0700"
+              check_mode: false
+
+            - name: Save them
+              ansible.builtin.copy:
+                dest: "{{ answers_file }}"
+                mode: "0600"
+                content: "{{ {'git_name': git_name.user_input, 'git_email': git_email.user_input, 'git_signingkey': git_signingkey.user_input} | to_nice_yaml }}"
+              check_mode: false
+              diff: false
+
+    - name: Oh My Zsh
+      ansible.builtin.git:
+        repo: https://github.com/ohmyzsh/ohmyzsh.git
+        dest: "{{ home }}/.oh-my-zsh"
+        depth: 1
+        update: false
+      environment:
+        GIT_CONFIG_GLOBAL: /dev/null
+
+    # Keeps a dated backup. No diff: old files may hold secrets.
+    - name: Shell and git settings
+      ansible.builtin.copy:
+        src: "{{ dotfiles }}/home/{{ item }}"
+        dest: "{{ home }}/{{ item }}"
+        mode: "0644"
+        backup: true
+      loop: [.zprofile, .zshenv, .zshrc, .gitconfig]
+      diff: false
+
+    - name: Folder for git's own settings
+      ansible.builtin.file:
+        path: "{{ home }}/.config/git"
+        state: directory
+        mode: "0755"
+
+    - name: Git settings for this Mac (name, email, signing key)
+      ansible.builtin.template:
+        src: "{{ dotfiles }}/templates/git-local"
+        dest: "{{ home }}/.config/git/local"
+        mode: "0644"
+      diff: false
+
+    - name: SSH folder
+      ansible.builtin.file:
+        path: "{{ home }}/.ssh"
+        state: directory
+        mode: "0700"
+
+    # Never replaces an existing one
+    - name: Starter SSH settings
+      ansible.builtin.copy:
+        src: "{{ dotfiles }}/home/.ssh/config"
+        dest: "{{ home }}/.ssh/config"
+        mode: "0600"
+        force: false
+
+    # iTerm
+    - name: Folder for iTerm's dynamic profiles
+      ansible.builtin.file:
+        path: "{{ home }}/Library/Application Support/iTerm2/DynamicProfiles"
+        state: directory
+        mode: "0755"
+
+    - name: iTerm profile
+      ansible.builtin.copy:
+        src: "{{ dotfiles }}/iterm/Default.json"
+        dest: "{{ home }}/Library/Application Support/iTerm2/DynamicProfiles/Default.json"
+        mode: "0644"
+
+    - name: iTerm settings
+      community.general.osx_defaults:
+        domain: com.googlecode.iterm2
+        key: "{{ item.key }}"
+        type: "{{ item.type }}"
+        value: "{{ item.value }}"
+      loop:
+        - {key: Default Bookmark Guid, type: string, value: 5E7C2B4A-8F1D-4C6E-9A3B-D07F0E1A2C55}
+        - {key: TabStyleWithAutomaticOption, type: int, value: 4}
+        - {key: TabViewType, type: int, value: 0}
+        - {key: DefaultTabBarHeight, type: float, value: 10}
+        - {key: CompactMinimalTabBarHeight, type: float, value: 10}
+        - {key: HideTabNumber, type: bool, value: false}
+        - {key: TabsHaveCloseButton, type: bool, value: true}
+        - {key: HideActivityIndicator, type: bool, value: true}
+        - {key: ShowNewOutputIndicator, type: bool, value: false}
+        - {key: HideScrollbar, type: bool, value: true}
+        - {key: UseBorder, type: bool, value: false}
+        - {key: DimInactiveSplitPanes, type: bool, value: true}
+        - {key: DisableFullscreenTransparency, type: bool, value: false}
+        - {key: EnableDivisionView, type: bool, value: true}
+        - {key: EnableProxyIcon, type: bool, value: true}
+        - {key: HTMLTabTitles, type: bool, value: false}
+        - {key: HapticFeedbackForEsc, type: bool, value: false}
+        - {key: HideMenuBarInFullscreen, type: bool, value: false}
+        - {key: HideTab, type: bool, value: false}
+        - {key: LeftTabBarWidth, type: float, value: 162.0}
+        - {key: PerPaneBackgroundImage, type: bool, value: true}
+        - {key: PlaceTabsInTitlebarAccessoryInFullScreen, type: bool, value: true}
+        - {key: PreventEscapeSequenceFromClearingHistory, type: bool, value: true}
+        - {key: PromptOnQuit, type: bool, value: false}
+        - {key: PromptOnQuitEvenIfThereAreNoWindows, type: bool, value: false}
+        - {key: ScrollableSideTabBar, type: bool, value: true}
+        - {key: SeparateStatusBarsPerPane, type: bool, value: true}
+        - {key: SeparateWindowTitlePerTab, type: bool, value: true}
+        - {key: ShowFullScreenTabBar, type: bool, value: true}
+        - {key: ShowMenuBarItem, type: bool, value: false}
+        - {key: ShowPaneTitles, type: bool, value: true}
+        - {key: ShowTabSwitcherWhenCyclingTabs, type: bool, value: false}
+        - {key: SoundForEsc, type: bool, value: false}
+        - {key: SplitPaneDimmingAmount, type: float, value: 0.31}
+        - {key: StatusBarPosition, type: int, value: 0}
+        - {key: StretchTabsToFillBar, type: bool, value: false}
+        - {key: VisualIndicatorForEsc, type: bool, value: false}
+        - {key: WindowNumber, type: bool, value: true}
+        - {key: WindowPlacement, type: int, value: 2}
+      loop_control:
+        label: "{{ item.key }}"
+
+    # macOS
+    - name: macOS settings
+      community.general.osx_defaults:
+        domain: "{{ item.domain }}"
+        key: "{{ item.key }}"
+        type: "{{ item.type }}"
+        value: "{{ item.value }}"
+      loop: "{{ (lookup('ansible.builtin.file', dotfiles ~ '/macos.yaml') | from_yaml) + (lookup('ansible.builtin.file', dotfiles ~ '/macos.' ~ mac_role ~ '.yaml') | from_yaml) }}"
+      loop_control:
+        label: "{{ item.domain }} {{ item.key }}"
+      register: macos_settings
+
+    - name: Restart the Dock, Finder and menu bar
+      ansible.builtin.command: killall Dock Finder SystemUIServer ControlCenter
+      when: macos_settings is changed
+      changed_when: true
+      failed_when: false
+
+    # Access Mac only
+    - name: Is firewall stealth mode on
+      ansible.builtin.command: /usr/libexec/ApplicationFirewall/socketfilterfw --getstealthmode
+      register: stealth_mode
+      changed_when: false
+      check_mode: false
+      when: mac_role == 'access'
+
+    - name: Turn on firewall stealth mode
+      ansible.builtin.command: /usr/libexec/ApplicationFirewall/socketfilterfw --setstealthmode on
+      become: true
+      vars:
+        ansible_become_password: "{{ admin_password }}"
+      when: mac_role == 'access' and 'is on' not in stealth_mode.stdout
+      changed_when: true
+
+    - name: Does it ask for the password as soon as the screen locks
+      ansible.builtin.command: sysadminctl -screenLock status
+      register: screen_lock
+      changed_when: false
+      check_mode: false
+      when: mac_role == 'access'
+
+    - name: Say so if it doesn't
+      ansible.builtin.debug:
+        msg: "The password isn't asked for right away. Run: sysadminctl -screenLock immediate -password -"
+      when: mac_role == 'access' and 'immediate' not in (screen_lock.stdout ~ screen_lock.stderr)
+
+    # camp
+    - name: camp
+      ansible.builtin.git:
+        repo: https://github.com/builtnorth/camp.git
+        dest: "{{ home }}/Developer/camp"
+        update: false
+      environment:
+        GIT_CONFIG_GLOBAL: /dev/null
+
+    - name: Folder for home-folder tools
+      ansible.builtin.file:
+        path: "{{ home }}/.local/bin"
+        state: directory
+        mode: "0755"
+
+    - name: The camp command
+      ansible.builtin.file:
+        src: "{{ home }}/Developer/camp/bin/camp"
+        dest: "{{ home }}/.local/bin/camp"
+        state: link
+      ignore_errors: "{{ ansible_check_mode }}"
+
+    # Apps, last so a failed one never stops the rest
+    - name: Is everything in the Brewfiles installed
+      ansible.builtin.command: brew bundle check --no-upgrade --file=-
+      args:
+        stdin: "{{ brewfile }}"
+      register: bundle_check
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Delete a password file left by an interrupted run
+      ansible.builtin.file:
+        path: "{{ home }}/.config/dotfiles/admin-password"
+        state: absent
+      check_mode: false
+
+    # Installers read the password from a private file, deleted right after
+    - name: Install what's missing (apps installed by hand are taken over where possible)
+      when: bundle_check.rc != 0 and not ansible_check_mode
+      block:
+        - name: Folder for setup's own files
+          ansible.builtin.file:
+            path: "{{ home }}/.config/dotfiles"
+            state: directory
+            mode: "0700"
+
+        - name: Password helper for app installers
+          ansible.builtin.copy:
+            src: "{{ dotfiles }}/ansible/files/askpass"
+            dest: "{{ home }}/.config/dotfiles/askpass"
+            mode: "0700"
+
+        - name: The admin password, for the install only
+          ansible.builtin.copy:
+            content: "{{ admin_password }}\n"
+            dest: "{{ home }}/.config/dotfiles/admin-password"
+            mode: "0600"
+          no_log: true
+          diff: false
+
+        - name: Install
+          ansible.builtin.command:
+            argv:
+              - /bin/sh
+              - -c
+              - trap 'rm -f "$HOME/.config/dotfiles/admin-password"' EXIT; trap 'exit 130' HUP INT TERM; brew bundle install --no-upgrade --file=-
+          args:
+            stdin: "{{ brewfile }}"
+          environment:
+            SUDO_ASKPASS: "{{ home }}/.config/dotfiles/askpass"
+          register: bundle_install
+          changed_when: true
+          failed_when: false
+      always:
+        - name: Delete the password file
+          ansible.builtin.file:
+            path: "{{ home }}/.config/dotfiles/admin-password"
+            state: absent
+
+    - name: What the install did
+      ansible.builtin.debug:
+        msg: "{{ (bundle_install.stdout_lines + bundle_install.stderr_lines) | select | list }}"
+      when: bundle_install is defined and bundle_install is not skipped
+
+    # ai-config, skipped without access
+    - name: ai-config
+      ansible.builtin.git:
+        repo: https://github.com/builtnorth/ai-config.git
+        dest: "{{ home }}/Developer/ai-config"
+        update: false
+      environment:
+        GIT_TERMINAL_PROMPT: "0"
+      register: ai_config
+      failed_when: false
+
+    - name: Is ai-config here
+      ansible.builtin.stat:
+        path: "{{ home }}/Developer/ai-config/install.sh"
+      register: ai_config_here
+
+    - name: Say so if ai-config was skipped
+      ansible.builtin.debug:
+        msg: "Skipped ai-config: no GitHub access. Run gh auth login, then run this again."
+      when: not ai_config_here.stat.exists
+
+    - name: Set up ai-config
+      when: ai_config_here.stat.exists
+      block:
+        - name: Is it linked into this Mac
+          ansible.builtin.stat:
+            path: "{{ home }}/.claude/CLAUDE.md"
+          register: ai_config_linked
+
+        - name: Link it
+          ansible.builtin.command: /bin/zsh -lc './install.sh global'
+          args:
+            chdir: "{{ home }}/Developer/ai-config"
+          when: not ai_config_linked.stat.islnk | default(false)
+          changed_when: true
+
+        - name: Is the AI secrets file there
+          ansible.builtin.stat:
+            path: "{{ home }}/.config/ai-secrets.env"
+          register: ai_secrets
+
+        - name: Say so if it isn't
+          ansible.builtin.debug:
+            msg: "No ~/.config/ai-secrets.env. Copy ai-config's secrets.env.tpl to it (chmod 600) and fill it in."
+          when: not ai_secrets.stat.exists
+
+    - name: Stop with an error if any app didn't install (everything else is done)
+      ansible.builtin.fail:
+        msg: "Some apps didn't install. See 'What the install did' above."
+      when: bundle_install is defined and bundle_install is not skipped and bundle_install.rc != 0
