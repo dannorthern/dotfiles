@@ -40,4 +40,10 @@ notify-done() {
   return "$rc"
 }
 
+# Only on Macs that have them (Brewfile.access). fzf: Ctrl-R searches past commands, Ctrl-T
+# finds files. Suggestions: the right arrow accepts the grey text.
+(( $+commands[fzf] )) && source <(fzf --zsh)
+[ -f /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh ] \
+  && source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+
 [ -f "$HOME/.zshrc.local" ] && source "$HOME/.zshrc.local"
