@@ -1,5 +1,5 @@
 # Same on every Mac. Name, email and signing key (and anything for one Mac only) are in
-# ~/.config/git/local, written by setup.yaml and never in git. It's included last, so it wins.
+# ~/.config/git/local, written by mac-setup.yaml and never in git. It's included last, so it wins.
 [core]
 	editor = nano
 [init]

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Checks the apps where trust matters most against their makers, not just against Homebrew.
 # It updates Homebrew, then downloads them into Homebrew's cache without installing anything.
-# setup.yaml doesn't let Homebrew update itself, so it installs these same files. Run it on
+# The Mac setup playbook doesn't let Homebrew update itself, so it installs these same files. Run it on
 # each Mac before setup, naming only that Mac's apps (default: all four):
 #   scripts/verify-downloads.sh
 #   ssh headless sh -s 1password tailscale-app < scripts/verify-downloads.sh
