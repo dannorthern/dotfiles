@@ -1,18 +1,6 @@
 #!/bin/sh
-# Checks the apps where trust matters most against their makers, not just against Homebrew.
-# It updates Homebrew, then downloads them into Homebrew's cache without installing anything.
-# The Mac setup playbook doesn't let Homebrew update itself, so it installs these same files. Run it on
-# each Mac before setup, naming only that Mac's apps (default: all four):
-#   scripts/verify-downloads.sh
-#   ssh headless sh -s 1password tailscale-app < scripts/verify-downloads.sh
-#
-#   1Password, 1Password CLI  Apple-issued Developer ID of AgileBits, team 2BUA8C4S2C
-#                             (1Password's verify docs); the app also passes macOS's own check
-#   Tailscale                 downloaded from pkgs.tailscale.com, matches the checksum Tailscale
-#                             publishes there, notarized installer of Tailscale Inc. (W5364U7YZB)
-#   Mullvad VPN               downloaded from cdn.mullvad.net, GPG signature by Mullvad's code
-#                             signing key (Mullvad's verify docs), notarized installer of
-#                             Mullvad VPN AB (CKG9MXH72F)
+# Checks 1Password, Tailscale and Mullvad downloads against their makers' signatures.
+#   scripts/verify-downloads.sh [app...]
 set -eu
 BREW=/opt/homebrew/bin/brew
 AGILEBITS='anchor apple generic and certificate leaf[subject.OU] = "2BUA8C4S2C"'

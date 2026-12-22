@@ -1,8 +1,8 @@
+# Headless Mac
 [credential "https://github.com"]
 	useHttpPath = true
 [url "git@github.com:"]
 	insteadOf = https://github.com/
-# Homebrew and its public taps: kept on HTTPS, since SSH has no key over a remote session.
 [url "https://github.com/Homebrew/"]
 	insteadOf = https://github.com/Homebrew/
 [url "https://github.com/antiwork/"]

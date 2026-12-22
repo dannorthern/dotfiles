@@ -1,6 +1,4 @@
-# Both Macs. Each one's extras are in Brewfile.access
-# (the Mac you sit at) and Brewfile.headless (the always-on dev box). Apps already installed
-# by hand are taken over by Homebrew (adopted), not reinstalled.
+# Both Macs
 
 tap "teamookla/speedtest", trusted: true
 
@@ -9,11 +7,11 @@ brew "gh"
 brew "git"
 brew "gitleaks"
 brew "macmon"
-brew "node"  # ai-config's installer needs npx
+brew "node"
 brew "pnpm"
 brew "ripgrep"
 brew "smartmontools"
-brew "teamookla/speedtest/speedtest"  # Ookla's own; speedtest-cli is unmaintained
+brew "teamookla/speedtest/speedtest"
 brew "wget"
 
 cask "1password"

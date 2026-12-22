@@ -1,27 +1,22 @@
-# Interactive shells. Same on every Mac; anything for one Mac only (or private) goes in
-# ~/.zshrc.local, which is never in git.
+# Private or per-Mac settings go in ~/.zshrc.local
 
 # Oh My Zsh
 export ZSH="$HOME/.oh-my-zsh"
 ZSH_THEME="robbyrussell"
 plugins=(git)
 source "$ZSH/oh-my-zsh.sh"
-# Full path and the Mac's name, so you can tell which Mac a terminal is on (replaces the theme's prompt).
-# ❯ normally, ❯❯ as root.
+# Prompt
 PROMPT='%~ %m %(!.❯❯.❯) '
-# The same in the terminal's tab title, so it changes when you SSH into the other Mac.
+# Tab title
 ZSH_THEME_TERM_TAB_TITLE_IDLE='%m: %~'
 
 export EDITOR=nano
 export VISUAL="$EDITOR"
 
-# Tools installed in the home folder (camp, uv, Claude Code).
+# Local tools
 export PATH="$HOME/.local/bin:$PATH"
 
-# notify "message" [topic]: push a message to your phone through your own ntfy server
-# (topic "mac" unless given). The server address and token come from the Keychain items
-# ntfy-url and ntfy-alerts, never from git; the token goes to curl on stdin, not the
-# command line.
+# notify "message" [topic]: send a push through ntfy
 notify() {
   local url token
   url=$(security find-generic-password -s ntfy-url -w 2>/dev/null) \
@@ -32,7 +27,7 @@ notify() {
     | curl -fsS -o /dev/null -H @- -d "${1:-Done}" "$url/${2:-mac}"
 }
 
-# notify-done <command...>: run the command, then notify whether it worked.
+# notify-done <command>: run it, then send the result
 notify-done() {
   "$@"
   local rc=$?
@@ -40,8 +35,7 @@ notify-done() {
   return "$rc"
 }
 
-# Only on Macs that have them (Brewfile.access). fzf: Ctrl-R searches past commands, Ctrl-T
-# finds files. Suggestions: the right arrow accepts the grey text.
+# fzf and autosuggestions
 (( $+commands[fzf] )) && source <(fzf --zsh)
 [ -f /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh ] \
   && source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh

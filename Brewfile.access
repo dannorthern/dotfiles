@@ -1,4 +1,4 @@
-# The access Mac: the one you sit at.
+# Access Mac
 
 tap "derailed/k9s", trusted: true
 tap "fluxcd/tap", trusted: true
@@ -13,7 +13,7 @@ brew "derailed/k9s/k9s"
 brew "fluxcd/tap/flux"
 brew "fzf"
 brew "helm"
-brew "kubernetes-cli"  # kubectl; OrbStack's own is too old for the cluster
+brew "kubernetes-cli"
 brew "mas"
 brew "siderolabs/tap/talosctl"
 brew "sops"
@@ -41,7 +41,6 @@ cask "spotify"
 cask "transmit"
 cask "zoom"
 
-# Only in the App Store (everything that has a Homebrew version comes from Homebrew).
-# Needs the App Store app signed in.
+# App Store
 mas "Amphetamine", id: 937984704
 mas "Bonsai Time Tracker", id: 1432799040

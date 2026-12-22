@@ -1,10 +1,10 @@
-# The headless Mac: the always-on dev box, only what development needs.
+# Headless Mac
 
 tap "antiwork/cli", trusted: true
 
 brew "antiwork/cli/gumroad"
 brew "go"
-brew "restic"  # Backup North
+brew "restic"
 brew "tmux"
 
 cask "ollama-app"
