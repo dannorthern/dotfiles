@@ -8,12 +8,11 @@ playbook (`setup.yaml`) does it, for every Mac in `inventory.yaml`.
 | `Brewfile` | Apps and tools on every Mac |
 | `Brewfile.access` | Extras for the Mac you sit at |
 | `Brewfile.headless` | Extras for the always-on dev box |
-| `inventory.yaml` | The Macs, in the groups `access` and `headless`, with each group's git settings |
+| `inventory.yaml` | The Macs, `access` and `headless`, with each one's git settings |
 | `home/` | `.zshrc`, `.zprofile`, `.zshenv`, `.gitconfig`, and a starter `.ssh/config` |
 | `iterm/Default.json` | iTerm's profile ("Dotfiles", the default); its tab bar settings are in `setup.yaml` |
 | `templates/git-local` | Git name, email and signing key, filled in per Mac |
 | `setup.yaml` | The playbook |
-| `inventory.yaml` | The Macs |
 | `scripts/verify-downloads.sh` | Checks the security apps' downloads against their makers |
 
 ## What it does
@@ -34,7 +33,7 @@ In this order, so a failed app never stops the settings:
   Mac if it isn't yet (needs node), and links the `camp` command.
 - Says so if `~/.config/ai-secrets.env` is missing. Make it by hand from ai-config's
   `secrets.env.tpl` (its README has the steps).
-- Installs what's missing from `Brewfile` and the Mac's group's `Brewfile.access` or `Brewfile.headless`. An app
+- Installs what's missing from `Brewfile` and the Mac's own `Brewfile.access` or `Brewfile.headless`. An app
   installed by hand is taken over by Homebrew where it can be; an app whose installer needs
   the admin password runs that installer again. Homebrew doesn't update itself during setup,
   and setup doesn't update anything; that's `brew upgrade`. Any app that fails is listed at
@@ -79,9 +78,8 @@ run them one at a time with `--limit`.
 
 1. Install Homebrew (brew.sh), then `brew install ansible gh gnupg`, then `gh auth login`.
 2. `gh repo clone dannorthern/dotfiles ~/Developer/dotfiles`.
-3. In `inventory.yaml`, put this Mac's computer name under its group, in place of the old
-   one: `access` (keep `ansible_connection: local`) or `headless`. Two Macs with a
-   local connection would both set up this one.
+3. A new headless Mac: in `~/.ssh/config` on the access Mac, point the name `headless` at it.
+   A new access Mac needs nothing here.
 4. From `~/Developer/dotfiles`: the steps in "Run it", with `--limit access` (or `--limit headless`).
 5. By hand: `~/.ssh/config`, `~/.zshrc.local`, the values in `~/.config/ai-secrets.env`, and
    Grok Bot (no Homebrew or App Store version). The App Store apps in `Brewfile.access` need

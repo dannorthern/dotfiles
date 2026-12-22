@@ -16,7 +16,7 @@
     answers_file: "{{ lookup('env', 'HOME') }}/.config/dotfiles/private.yaml"
     answers: "{{ lookup('ansible.builtin.file', answers_file) | from_yaml }}"
     home: "{{ ansible_facts.user_dir }}"
-    brewfile: "{{ lookup('ansible.builtin.file', 'Brewfile') }}\n{{ lookup('ansible.builtin.file', 'Brewfile.' ~ mac_role, errors='ignore') | default('', true) }}"
+    brewfile: "{{ lookup('ansible.builtin.file', 'Brewfile') }}\n{{ lookup('ansible.builtin.file', 'Brewfile.' ~ inventory_hostname, errors='ignore') | default('', true) }}"
   environment:
     PATH: /opt/homebrew/bin:/opt/homebrew/sbin:/usr/bin:/bin:/usr/sbin:/sbin
     # Installs exactly the versions scripts/verify-downloads.sh checked.
@@ -250,7 +250,7 @@
       ignore_errors: "{{ ansible_check_mode }}"
 
     # Apps last, so a failed app never stops the settings above. The shared Brewfile plus
-    # this Mac's group's (Brewfile.access or Brewfile.headless). --no-upgrade: updates are brew upgrade's job.
+    # this Mac's own (Brewfile.access or Brewfile.headless). --no-upgrade: updates are brew upgrade's job.
     - name: Is everything in the Brewfiles installed
       ansible.builtin.command: brew bundle check --no-upgrade --file=-
       args:

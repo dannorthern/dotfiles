@@ -1,34 +1,25 @@
-# The Macs setup.yaml sets up, in two groups by job: access (the Mac you sit at) and
-# headless (the always-on dev box). Each group gets Brewfile.<group> and its own git
-# settings. The Mac you run it from uses a local connection; the others are reached over
-# SSH (their names from ~/.ssh/config).
-# git_local_extra: git settings for that group, added to ~/.config/git/local.
+# The Macs setup.yaml sets up, named by job: access (the Mac you sit at, where you run it, so
+# a local connection) and headless (the always-on dev box, reached over SSH: `headless` is a
+# name in ~/.ssh/config). Each gets Brewfile.<name>.
+# git_local_extra: git settings for that Mac, added to ~/.config/git/local.
 macs:
-  children:
+  hosts:
     access:
-      vars:
-        mac_role: access
-        git_local_extra: |
-          [gpg "ssh"]
-          	program = /Applications/1Password.app/Contents/MacOS/op-ssh-sign
-      hosts:
-        access:
-          ansible_connection: local
-          ansible_python_interpreter: "{{ ansible_playbook_python }}"
+      ansible_connection: local
+      ansible_python_interpreter: "{{ ansible_playbook_python }}"
+      git_local_extra: |
+        [gpg "ssh"]
+        	program = /Applications/1Password.app/Contents/MacOS/op-ssh-sign
     headless:
-      vars:
-        mac_role: headless
-        git_local_extra: |
-          [credential "https://github.com"]
-          	useHttpPath = true
-          [url "git@github.com:"]
-          	insteadOf = https://github.com/
-          # Homebrew and its public taps: kept on HTTPS, since SSH has no key over a remote session.
-          [url "https://github.com/Homebrew/"]
-          	insteadOf = https://github.com/Homebrew/
-          [url "https://github.com/antiwork/"]
-          	insteadOf = https://github.com/antiwork/
-          [url "https://github.com/teamookla/"]
-          	insteadOf = https://github.com/teamookla/
-      hosts:
-        headless:
+      git_local_extra: |
+        [credential "https://github.com"]
+        	useHttpPath = true
+        [url "git@github.com:"]
+        	insteadOf = https://github.com/
+        # Homebrew and its public taps: kept on HTTPS, since SSH has no key over a remote session.
+        [url "https://github.com/Homebrew/"]
+        	insteadOf = https://github.com/Homebrew/
+        [url "https://github.com/antiwork/"]
+        	insteadOf = https://github.com/antiwork/
+        [url "https://github.com/teamookla/"]
+        	insteadOf = https://github.com/teamookla/

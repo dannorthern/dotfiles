@@ -1,4 +1,4 @@
-# Both Macs. Each group's extras are in Brewfile.access
+# Both Macs. Each one's extras are in Brewfile.access
 # (the Mac you sit at) and Brewfile.headless (the always-on dev box). Apps already installed
 # by hand are taken over by Homebrew (adopted), not reinstalled.
 
