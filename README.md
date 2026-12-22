@@ -1,6 +1,6 @@
 # dotfiles
 
-macOS apps and settings, managed with Ansible.
+macOS apps and settings for two Macs, managed with Ansible: a laptop (access) and an always-on desktop (headless).
 
 | File | What |
 |---|---|
