@@ -1,4 +1,6 @@
 # Headless Mac
+[gpg "ssh"]
+	program = {{ home }}/.local/bin/secretive-sign
 [credential "https://github.com"]
 	useHttpPath = true
 [url "git@github.com:"]

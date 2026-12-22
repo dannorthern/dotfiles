@@ -1,12 +1,13 @@
 #!/bin/sh
-# Checks 1Password, Tailscale and Mullvad downloads against their makers' signatures.
+# Checks 1Password, Tailscale, Mullvad and Secretive downloads against their makers' signatures.
 #   scripts/verify-downloads.sh [app...]
 set -eu
 BREW=/opt/homebrew/bin/brew
 AGILEBITS='anchor apple generic and certificate leaf[subject.OU] = "2BUA8C4S2C"'
+SECRETIVE='anchor apple generic and certificate leaf[subject.OU] = "Z72PRUAWF6"'
 MULLVAD_KEY=A1198702FC3E0A09A9AE5B75D5A1D4F266DE8DDF  # gitleaks:allow (public key fingerprint)
 fail=0
-apps=${*:-1password 1password-cli tailscale-app mullvad-vpn}
+apps=${*:-1password 1password-cli tailscale-app mullvad-vpn secretive}
 want() { case " $apps " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -77,6 +78,22 @@ else
   bad "gpg isn't installed (brew install gnupg), so Mullvad's signature wasn't checked"
 fi
 installer_by "$f" "Mullvad VPN AB (CKG9MXH72F)"
+fi
+
+if want secretive; then
+echo "Secretive"
+url=$(url_of secretive)
+case "$url" in https://github.com/maxgoedjen/secretive/releases/download/*) ok "downloads from its GitHub releases" ;; *) bad "downloads from $url, not its GitHub releases" ;; esac
+f=$(cached secretive); unzip -q "$f" -d "$work/secretive"
+app="$work/secretive/Secretive.app"
+codesign --verify --deep --strict -R="$SECRETIVE" "$app" 2>/dev/null && ok "Apple-issued signature of Max Goedjen (Z72PRUAWF6)" || bad "not signed by Max Goedjen through Apple"
+spctl --assess --type execute "$app" 2>/dev/null && ok "macOS would open it" || bad "macOS would refuse it"
+gh=/opt/homebrew/bin/gh
+if "$gh" auth status >/dev/null 2>&1; then
+  "$gh" attestation verify "$f" --repo maxgoedjen/secretive --signer-workflow maxgoedjen/secretive/.github/workflows/release.yml >/dev/null 2>&1 && ok "built by its GitHub release workflow" || bad "no proof it was built by its GitHub release workflow"
+else
+  bad "gh isn't signed in (gh auth login), so its build proof wasn't checked"
+fi
 fi
 
 echo

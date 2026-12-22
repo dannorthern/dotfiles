@@ -8,3 +8,4 @@ brew "restic"
 brew "tmux"
 
 cask "ollama-app"
+cask "secretive"

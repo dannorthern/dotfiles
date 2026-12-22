@@ -11,10 +11,13 @@
       unsafe: true
   vars:
     dotfiles: "{{ lookup('env', 'HOME') }}/Developer/dotfiles"
-    git_local_extra: "{{ lookup('ansible.builtin.file', dotfiles ~ '/templates/git-local.' ~ mac_role) }}"
+    git_local_extra: "{{ lookup('ansible.builtin.template', dotfiles ~ '/templates/git-local.' ~ mac_role) }}"
     answers_file: "{{ lookup('env', 'HOME') }}/.config/dotfiles/private.yaml"
     answers: "{{ lookup('ansible.builtin.file', answers_file) | from_yaml }}"
     home: "{{ ansible_facts.user_dir }}"
+    secretive_socket: "{{ home }}/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/socket.ssh"
+    secretive_keys: "{{ (secretive.stdout_lines | default([])) | select('match', 'ecdsa-') | list }}"
+    signing_key: "{{ ('key::' ~ (secretive_keys[0].split()[:2] | join(' '))) if secretive_keys else answers.git_signingkey }}"
     brewfile: "{{ lookup('ansible.builtin.file', dotfiles ~ '/Brewfile') }}\n{{ lookup('ansible.builtin.file', dotfiles ~ '/Brewfile.' ~ mac_role) }}"
   environment:
     PATH: /opt/homebrew/bin:/opt/homebrew/sbin:/usr/bin:/bin:/usr/sbin:/sbin
@@ -82,18 +85,55 @@
       loop: [.zprofile, .zshenv, .zshrc, .gitconfig]
       diff: false
 
+    # Headless Macs use Secretive's key for GitHub
+    - name: Secretive key
+      ansible.builtin.command: /usr/bin/ssh-add -L
+      environment:
+        SSH_AUTH_SOCK: "{{ secretive_socket }}"
+      register: secretive
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when: mac_role == 'headless'
+      tags: [git]
+
+    - name: Say so if there isn't one
+      ansible.builtin.debug:
+        msg: "No key in Secretive. Create one (Allow While Locked and Notify), add it to GitHub, then run this again."
+      when: mac_role == 'headless' and not secretive_keys
+      tags: [git]
+
+    - name: Folder for the signing helper
+      ansible.builtin.file:
+        path: "{{ home }}/.local/bin"
+        state: directory
+        mode: "0755"
+      when: mac_role == 'headless'
+      tags: [git]
+
+    - name: Signing helper
+      ansible.builtin.copy:
+        src: "{{ dotfiles }}/home/.local/bin/secretive-sign"
+        dest: "{{ home }}/.local/bin/secretive-sign"
+        mode: "0755"
+      when: mac_role == 'headless'
+      tags: [git]
+
     - name: Folder for git's own settings
       ansible.builtin.file:
         path: "{{ home }}/.config/git"
         state: directory
         mode: "0755"
+      tags: [git]
 
     - name: Git settings for this Mac (name, email, signing key)
       ansible.builtin.template:
         src: "{{ dotfiles }}/templates/git-local"
         dest: "{{ home }}/.config/git/local"
         mode: "0644"
+        backup: true
       diff: false
+      tags: [git]
 
     - name: SSH folder
       ansible.builtin.file:
@@ -108,6 +148,19 @@
         dest: "{{ home }}/.ssh/config"
         mode: "0600"
         force: false
+
+    - name: Use Secretive for GitHub
+      ansible.builtin.blockinfile:
+        path: "{{ home }}/.ssh/config"
+        marker: "# {mark} Secretive"
+        block: |
+          Host github.com
+            IdentityAgent "{{ secretive_socket }}"
+        mode: "0600"
+        backup: true
+      diff: false
+      when: mac_role == 'headless' and secretive_keys | length > 0
+      tags: [git]
 
     # iTerm
     - name: Folder for iTerm's dynamic profiles

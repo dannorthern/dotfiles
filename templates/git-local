@@ -2,5 +2,5 @@
 [user]
 	name = {{ answers.git_name }}
 	email = {{ answers.git_email }}
-	signingkey = {{ answers.git_signingkey }}
+	signingkey = {{ signing_key }}
 {{ git_local_extra }}
