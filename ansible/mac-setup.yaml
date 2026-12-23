@@ -242,6 +242,23 @@
       changed_when: true
       failed_when: false
 
+    - name: Which time server is set
+      ansible.builtin.slurp:
+        src: /etc/ntp.conf
+      register: time_server
+      failed_when: false
+      tags: [clock]
+
+    - name: Set the time server
+      # systemsetup prints an error even when it works, so check the saved setting
+      ansible.builtin.shell: systemsetup -setnetworktimeserver time.cloudflare.com; grep -qx 'server time.cloudflare.com' /etc/ntp.conf
+      become: true
+      vars:
+        ansible_become_password: "{{ admin_password }}"
+      when: "'server time.cloudflare.com' not in (time_server.content | default('') | b64decode)"
+      changed_when: true
+      tags: [clock]
+
     # Access Mac only
     - name: Is firewall stealth mode on
       ansible.builtin.command: /usr/libexec/ApplicationFirewall/socketfilterfw --getstealthmode
